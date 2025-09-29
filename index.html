@@ -1,0 +1,627 @@
+import React, { useState, useEffect } from 'react';
+import { Users, AlertCircle, CheckCircle, Clock, TrendingUp, Heart, MessageSquare, Calendar, Target, Filter, ChevronDown, ChevronRight, Sparkles, Send } from 'lucide-react';
+
+// Main Mentor Dashboard
+const MentorDashboard = () => {
+  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [filterStatus, setFilterStatus] = useState('all');
+  const [showMeetingPrep, setShowMeetingPrep] = useState(false);
+
+  // Mock data
+  const mentorName = "Ms. Johnson";
+  const students = [
+    { 
+      id: 1, 
+      name: 'Alex Chen', 
+      status: 'on_track', 
+      lastCheckIn: '2 hours ago',
+      activeGoals: 1,
+      recentSentiment: 'on_track',
+      needsAttention: false,
+      currentGoal: 'Turn in all math homework on time',
+      checkInStreak: 4
+    },
+    { 
+      id: 2, 
+      name: 'Maria Garcia', 
+      status: 'needs_support', 
+      lastCheckIn: '1 day ago',
+      activeGoals: 1,
+      recentSentiment: 'off_track',
+      needsAttention: true,
+      currentGoal: 'Improve organization for science class',
+      checkInStreak: 2
+    },
+    { 
+      id: 3, 
+      name: 'James Wilson', 
+      status: 'needs_checkin', 
+      lastCheckIn: '4 days ago',
+      activeGoals: 0,
+      recentSentiment: null,
+      needsAttention: true,
+      currentGoal: null,
+      checkInStreak: 0
+    },
+    { 
+      id: 4, 
+      name: 'Sarah Kim', 
+      status: 'on_track', 
+      lastCheckIn: '1 hour ago',
+      activeGoals: 2,
+      recentSentiment: 'on_track',
+      needsAttention: false,
+      currentGoal: 'Complete reading goals for English',
+      checkInStreak: 7
+    }
+  ];
+
+  const filteredStudents = filterStatus === 'all' 
+    ? students 
+    : students.filter(s => s.needsAttention);
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-4">
+      {/* Header */}
+      <header className="mb-6">
+        <h1 className="text-3xl font-bold text-gray-800">
+          Welcome back, {mentorName} 👋
+        </h1>
+        <p className="text-gray-600 mt-2">
+          Your students are making progress. Here's where you can make the biggest impact today.
+        </p>
+      </header>
+
+      {/* Quick Stats */}
+      <QuickStats students={students} />
+
+      {/* Main Content Area */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+        {/* Student List */}
+        <div className="lg:col-span-2">
+          <StudentList 
+            students={filteredStudents}
+            filterStatus={filterStatus}
+            setFilterStatus={setFilterStatus}
+            onSelectStudent={setSelectedStudent}
+            selectedStudent={selectedStudent}
+          />
+        </div>
+
+        {/* Detail Panel */}
+        <div className="lg:col-span-1">
+          {selectedStudent ? (
+            <StudentDetailPanel 
+              student={students.find(s => s.id === selectedStudent)}
+              onPrepMeeting={() => setShowMeetingPrep(true)}
+            />
+          ) : (
+            <EmptyDetailPanel />
+          )}
+        </div>
+      </div>
+
+      {/* Meeting Prep Modal */}
+      {showMeetingPrep && selectedStudent && (
+        <MeetingPrepModal
+          student={students.find(s => s.id === selectedStudent)}
+          onClose={() => setShowMeetingPrep(false)}
+        />
+      )}
+    </div>
+  );
+};
+
+// Quick Statistics Component
+const QuickStats = ({ students }) => {
+  const stats = {
+    totalActive: students.filter(s => s.activeGoals > 0).length,
+    needingSupport: students.filter(s => s.needsAttention).length,
+    onTrack: students.filter(s => s.status === 'on_track').length,
+    avgCheckInRate: '87%'
+  };
+
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <StatCard
+        icon={<Users className="w-5 h-5" />}
+        label="Active Students"
+        value={`${stats.totalActive}/${students.length}`}
+        color="blue"
+      />
+      <StatCard
+        icon={<AlertCircle className="w-5 h-5" />}
+        label="Need Support"
+        value={stats.needingSupport}
+        color="yellow"
+        urgent={stats.needingSupport > 0}
+      />
+      <StatCard
+        icon={<CheckCircle className="w-5 h-5" />}
+        label="On Track"
+        value={stats.onTrack}
+        color="green"
+      />
+      <StatCard
+        icon={<TrendingUp className="w-5 h-5" />}
+        label="Check-in Rate"
+        value={stats.avgCheckInRate}
+        color="purple"
+      />
+    </div>
+  );
+};
+
+// Individual Stat Card
+const StatCard = ({ icon, label, value, color, urgent }) => {
+  const colorClasses = {
+    blue: 'bg-blue-100 text-blue-700',
+    yellow: 'bg-yellow-100 text-yellow-700',
+    green: 'bg-green-100 text-green-700',
+    purple: 'bg-purple-100 text-purple-700'
+  };
+
+  return (
+    <div className={`bg-white rounded-lg shadow p-4 ${urgent ? 'ring-2 ring-yellow-400' : ''}`}>
+      <div className={`inline-flex p-2 rounded-lg ${colorClasses[color]} mb-3`}>
+        {icon}
+      </div>
+      <div>
+        <p className="text-2xl font-bold text-gray-800">{value}</p>
+        <p className="text-sm text-gray-600">{label}</p>
+      </div>
+    </div>
+  );
+};
+
+// Student List Component
+const StudentList = ({ students, filterStatus, setFilterStatus, onSelectStudent, selectedStudent }) => {
+  return (
+    <div className="bg-white rounded-xl shadow">
+      {/* Header with Filters */}
+      <div className="p-4 border-b border-gray-200">
+        <div className="flex justify-between items-center">
+          <h2 className="text-lg font-semibold text-gray-800">Your Students</h2>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setFilterStatus('all')}
+              className={`px-3 py-1 rounded-lg text-sm font-medium transition ${
+                filterStatus === 'all' 
+                  ? 'bg-purple-100 text-purple-700' 
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              All Students
+            </button>
+            <button
+              onClick={() => setFilterStatus('needs_attention')}
+              className={`px-3 py-1 rounded-lg text-sm font-medium transition ${
+                filterStatus === 'needs_attention' 
+                  ? 'bg-purple-100 text-purple-700' 
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              Needs Attention
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Student Cards */}
+      <div className="divide-y divide-gray-100">
+        {students.map(student => (
+          <StudentCard
+            key={student.id}
+            student={student}
+            onClick={() => onSelectStudent(student.id)}
+            isSelected={selectedStudent === student.id}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// Individual Student Card
+const StudentCard = ({ student, onClick, isSelected }) => {
+  const getStatusIcon = () => {
+    switch(student.status) {
+      case 'on_track': return <div className="w-3 h-3 bg-green-400 rounded-full" />;
+      case 'needs_support': return <div className="w-3 h-3 bg-yellow-400 rounded-full animate-pulse" />;
+      case 'needs_checkin': return <div className="w-3 h-3 bg-gray-400 rounded-full" />;
+      default: return null;
+    }
+  };
+
+  const getSentimentEmoji = (sentiment) => {
+    switch(sentiment) {
+      case 'on_track': return '🟢';
+      case 'some_obstacles': return '🟡';
+      case 'off_track': return '🔴';
+      default: return '⚪';
+    }
+  };
+
+  return (
+    <div 
+      onClick={onClick}
+      className={`p-4 cursor-pointer transition hover:bg-gray-50 ${
+        isSelected ? 'bg-purple-50 border-l-4 border-purple-500' : ''
+      }`}
+    >
+      <div className="flex items-start justify-between">
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            {getStatusIcon()}
+            <h3 className="font-semibold text-gray-800">{student.name}</h3>
+            {student.checkInStreak >= 5 && (
+              <span className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded-full">
+                🔥 {student.checkInStreak} day streak
+              </span>
+            )}
+          </div>
+          
+          {student.currentGoal ? (
+            <p className="text-sm text-gray-600 mb-2">
+              Goal: {student.currentGoal}
+            </p>
+          ) : (
+            <p className="text-sm text-red-600 mb-2">
+              ⚠️ No active goal - needs setup
+            </p>
+          )}
+          
+          <div className="flex items-center gap-3 text-xs text-gray-500">
+            <span className="flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              {student.lastCheckIn}
+            </span>
+            {student.recentSentiment && (
+              <span>Last: {getSentimentEmoji(student.recentSentiment)}</span>
+            )}
+          </div>
+        </div>
+        
+        <ChevronRight className="w-5 h-5 text-gray-400" />
+      </div>
+    </div>
+  );
+};
+
+// Student Detail Panel
+const StudentDetailPanel = ({ student, onPrepMeeting }) => {
+  const [message, setMessage] = useState('');
+  const [encouragementType, setEncouragementType] = useState('general');
+
+  const encouragementTemplates = {
+    general: "Keep up the great work! I'm here if you need anything.",
+    struggle: "I see you're facing some challenges. That's how we grow! What's one small step we can take?",
+    progress: "I'm noticing your consistent effort. That dedication will take you far!",
+    success: "Fantastic job reaching your goal! What are you most proud of?"
+  };
+
+  const sendEncouragement = () => {
+    console.log('Sending:', message || encouragementTemplates[encouragementType]);
+    setMessage('');
+  };
+
+  return (
+    <div className="bg-white rounded-xl shadow p-6">
+      <h2 className="text-xl font-bold text-gray-800 mb-4">
+        {student.name}
+      </h2>
+
+      {/* Current Goal Status */}
+      <div className="mb-6">
+        <h3 className="text-sm font-semibold text-gray-600 mb-2">Current Goal</h3>
+        {student.currentGoal ? (
+          <div className="bg-purple-50 rounded-lg p-3">
+            <p className="text-purple-800">{student.currentGoal}</p>
+            <div className="mt-2 flex items-center gap-2">
+              <Target className="w-4 h-4 text-purple-600" />
+              <span className="text-xs text-purple-600">Active for 5 days</span>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-red-50 rounded-lg p-3">
+            <p className="text-red-800">No active goal</p>
+            <button className="mt-2 text-sm text-red-600 underline">
+              Suggest a goal →
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Recent Check-ins */}
+      <div className="mb-6">
+        <h3 className="text-sm font-semibold text-gray-600 mb-2">This Week's Check-ins</h3>
+        <div className="space-y-2">
+          <CheckInItem day="Today" sentiment="on_track" note="Set my alarm and it worked!" />
+          <CheckInItem day="Yesterday" sentiment="some_obstacles" note="Forgot my textbook at home" />
+          <CheckInItem day="Tuesday" sentiment="on_track" note="Finished homework early!" />
+        </div>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="mb-6">
+        <h3 className="text-sm font-semibold text-gray-600 mb-2">Quick Actions</h3>
+        <div className="space-y-2">
+          <button
+            onClick={onPrepMeeting}
+            className="w-full text-left px-4 py-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition"
+          >
+            <Calendar className="inline w-4 h-4 mr-2" />
+            Prepare for Meeting
+          </button>
+          <button className="w-full text-left px-4 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition">
+            <Target className="inline w-4 h-4 mr-2" />
+            Review Goal Progress
+          </button>
+        </div>
+      </div>
+
+      {/* Send Encouragement */}
+      <div>
+        <h3 className="text-sm font-semibold text-gray-600 mb-2">
+          <Heart className="inline w-4 h-4 mr-1" />
+          Send Encouragement
+        </h3>
+        
+        {/* Template Selector */}
+        <div className="mb-2">
+          <select
+            value={encouragementType}
+            onChange={(e) => setEncouragementType(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
+          >
+            <option value="general">General Support</option>
+            <option value="struggle">Facing Challenges</option>
+            <option value="progress">Making Progress</option>
+            <option value="success">Celebrating Success</option>
+          </select>
+        </div>
+        
+        <div className="flex gap-2">
+          <textarea
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder={encouragementTemplates[encouragementType]}
+            className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm resize-none"
+            rows="2"
+          />
+          <button
+            onClick={sendEncouragement}
+            className="px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition"
+          >
+            <Send className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Check-in Item Component
+const CheckInItem = ({ day, sentiment, note }) => {
+  const sentimentColors = {
+    on_track: 'bg-green-100 text-green-700',
+    some_obstacles: 'bg-yellow-100 text-yellow-700',
+    off_track: 'bg-red-100 text-red-700'
+  };
+
+  const sentimentEmojis = {
+    on_track: '🟢',
+    some_obstacles: '🟡',
+    off_track: '🔴'
+  };
+
+  return (
+    <div className="flex items-start gap-3 text-sm">
+      <span className="text-2xl">{sentimentEmojis[sentiment]}</span>
+      <div className="flex-1">
+        <div className="flex items-center gap-2">
+          <span className="font-medium text-gray-700">{day}</span>
+          <span className={`px-2 py-0.5 rounded-full text-xs ${sentimentColors[sentiment]}`}>
+            {sentiment.replace('_', ' ')}
+          </span>
+        </div>
+        <p className="text-gray-600 mt-1">{note}</p>
+      </div>
+    </div>
+  );
+};
+
+// Empty Detail Panel
+const EmptyDetailPanel = () => (
+  <div className="bg-white rounded-xl shadow p-6">
+    <div className="text-center py-8">
+      <Users className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+      <h3 className="text-gray-600 font-medium">Select a Student</h3>
+      <p className="text-sm text-gray-500 mt-1">
+        Click on any student to view details and take actions
+      </p>
+    </div>
+  </div>
+);
+
+// Meeting Preparation Modal
+const MeetingPrepModal = ({ student, onClose }) => {
+  const [copiedToClipboard, setCopiedToClipboard] = useState(false);
+
+  const meetingAgenda = {
+    goalStatus: student.currentGoal || 'No active goal - discuss setting one',
+    recentProgress: 'On track 3/5 days this week',
+    keyObstacles: 'Forgetting materials at home',
+    successStrategies: 'Phone alarms working well',
+    discussionPoints: [
+      'Celebrate the consistent check-ins',
+      'Problem-solve the forgotten materials issue',
+      'Check on overall wellbeing and energy levels'
+    ],
+    canvasData: {
+      mathGrade: 'B+ (up from B)',
+      missingAssignments: 1,
+      attendanceRate: '95%'
+    }
+  };
+
+  const copyAgenda = () => {
+    const agendaText = `
+Meeting Prep for ${student.name}
+===============================
+Current Goal: ${meetingAgenda.goalStatus}
+Recent Progress: ${meetingAgenda.recentProgress}
+Key Obstacles: ${meetingAgenda.keyObstacles}
+Working Strategies: ${meetingAgenda.successStrategies}
+
+Discussion Points:
+${meetingAgenda.discussionPoints.map((point, i) => `${i + 1}. ${point}`).join('\n')}
+
+Academic Data:
+- Math Grade: ${meetingAgenda.canvasData.mathGrade}
+- Missing Assignments: ${meetingAgenda.canvasData.missingAssignments}
+- Attendance: ${meetingAgenda.canvasData.attendanceRate}
+    `;
+    
+    navigator.clipboard.writeText(agendaText);
+    setCopiedToClipboard(true);
+    setTimeout(() => setCopiedToClipboard(false), 2000);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        {/* Header */}
+        <div className="p-6 border-b border-gray-200">
+          <div className="flex justify-between items-start">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-800">
+                Meeting Prep: {student.name}
+              </h2>
+              <p className="text-gray-600 mt-1">
+                Auto-generated agenda for your check-in
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              className="text-gray-400 hover:text-gray-600"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="p-6 space-y-6">
+          {/* Opening */}
+          <div className="bg-green-50 rounded-lg p-4">
+            <h3 className="font-semibold text-green-800 mb-2">
+              🌟 Start with a Win
+            </h3>
+            <p className="text-green-700">
+              "{student.name} has checked in consistently this week - that self-awareness is fantastic!"
+            </p>
+          </div>
+
+          {/* Goal Status */}
+          <div>
+            <h3 className="font-semibold text-gray-800 mb-2">Current Goal Status</h3>
+            <div className="bg-gray-50 rounded-lg p-3">
+              <p className="text-gray-700">{meetingAgenda.goalStatus}</p>
+              <div className="mt-2 text-sm text-gray-600">
+                Progress: {meetingAgenda.recentProgress}
+              </div>
+            </div>
+          </div>
+
+          {/* Key Talking Points */}
+          <div>
+            <h3 className="font-semibold text-gray-800 mb-2">Key Discussion Points</h3>
+            <div className="space-y-2">
+              {meetingAgenda.discussionPoints.map((point, index) => (
+                <div key={index} className="flex items-start gap-3">
+                  <span className="text-purple-500 font-bold">{index + 1}.</span>
+                  <span className="text-gray-700">{point}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Obstacles & Strategies */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-yellow-50 rounded-lg p-4">
+              <h3 className="font-semibold text-yellow-800 mb-2">
+                🚧 Current Obstacles
+              </h3>
+              <p className="text-yellow-700">{meetingAgenda.keyObstacles}</p>
+            </div>
+            <div className="bg-blue-50 rounded-lg p-4">
+              <h3 className="font-semibold text-blue-800 mb-2">
+                ✅ Working Strategies
+              </h3>
+              <p className="text-blue-700">{meetingAgenda.successStrategies}</p>
+            </div>
+          </div>
+
+          {/* Academic Context */}
+          <div>
+            <h3 className="font-semibold text-gray-800 mb-2">Academic Context (from Canvas)</h3>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="bg-gray-50 rounded-lg p-3 text-center">
+                <p className="text-2xl font-bold text-gray-800">
+                  {meetingAgenda.canvasData.mathGrade}
+                </p>
+                <p className="text-sm text-gray-600">Math Grade</p>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3 text-center">
+                <p className="text-2xl font-bold text-gray-800">
+                  {meetingAgenda.canvasData.missingAssignments}
+                </p>
+                <p className="text-sm text-gray-600">Missing Work</p>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-3 text-center">
+                <p className="text-2xl font-bold text-gray-800">
+                  {meetingAgenda.canvasData.attendanceRate}
+                </p>
+                <p className="text-sm text-gray-600">Attendance</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Conversation Starters */}
+          <div className="bg-purple-50 rounded-lg p-4">
+            <h3 className="font-semibold text-purple-800 mb-2">
+              💬 Conversation Starters
+            </h3>
+            <ul className="space-y-2 text-purple-700">
+              <li>• "I noticed your alarm strategy is working well. What made you think of that?"</li>
+              <li>• "The forgotten materials seem to be a pattern. What could help with that?"</li>
+              <li>• "How are you feeling about your progress overall?"</li>
+              <li>• "What support would be most helpful right now?"</li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="p-6 border-t border-gray-200">
+          <div className="flex gap-3">
+            <button
+              onClick={copyAgenda}
+              className="flex-1 px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition"
+            >
+              {copiedToClipboard ? '✓ Copied!' : 'Copy Agenda to Clipboard'}
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
+            >
+              Print
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MentorDashboard;
